@@ -34,8 +34,11 @@ const ReportPaymentModal = ({ isOpen, onClose, debt, monto, onSuccess, onCancelR
   }, [isOpen, debt?.id, montoMaximo]);
 
   const CLUB_PHONE = "902585995";
-  const BCP_CUENTA = "19411410110063";
-  const CCI_CUENTA = "00219411141011006392";
+  // Medios de pago vigentes (titular: Eddy Arévalo)
+  const CUENTAS_PAGO = [
+    { banco: "BCP", cuenta: "194-19718276-0-48", cci: "002-194-119718276048-91" },
+    { banco: "Interbank", cuenta: "898-3522091920", cci: "003-898013522091920-47" },
+  ];
 
   // Lógicas de método de pago
   const esEfectivo = formData.metodo_pago === "EFECTIVO";
@@ -99,7 +102,7 @@ const ReportPaymentModal = ({ isOpen, onClose, debt, monto, onSuccess, onCancelR
 
   return (
     <div className="fixed inset-0 z-[150] flex items-center justify-center p-2 md:p-6 bg-brand-primary-dark/90 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className={`bg-brand-surface w-full ${hideRightPanel ? 'max-w-md' : 'max-w-md'} 
+      <div className={`bg-brand-surface w-full ${hideRightPanel ? 'max-w-md' : 'max-w-4xl'} 
         max-h-[95vh] overflow-y-auto md:overflow-hidden rounded-[2.5rem] md:rounded-[4rem] shadow-2xl flex flex-col md:flex-row border border-white/20 custom-scrollbar`}>
 
         {/* LADO IZQUIERDO: Formulario Simplificado */}
@@ -200,54 +203,57 @@ const ReportPaymentModal = ({ isOpen, onClose, debt, monto, onSuccess, onCancelR
         </div>
 
         {/* LADO DERECHO: QR e Info */}
-        {/* {!hideRightPanel && (
+        {!hideRightPanel && (
           <div className="flex-1 bg-brand-bg p-6 md:p-8 flex flex-col items-center justify-start md:justify-center md:overflow-y-auto custom-scrollbar border-t md:border-t-0 md:border-l border-brand-border-soft">
-            <div className="text-center space-y-4 w-full max-w-[260px] pb-10 md:pb-0">
-              
-              <div className="bg-brand-surface p-2.5 rounded-[2rem] shadow-lg border-2 border-white">
-                <img src="/QrYapeGema.PNG" alt="QR Imperio 7" className="w-36 md:w-44 mx-auto h-auto rounded-[1.5rem] mb-2" />
-                <div className="bg-brand-primary/5 py-1 rounded-lg"><p className="text-[8px] font-black text-brand-primary uppercase italic">Yape / Plin</p></div>
+            <div className="text-center space-y-4 w-full max-w-[280px] pb-10 md:pb-0">
+              <div>
+                <p className="text-sm font-black text-brand-primary uppercase italic">Medios de pago</p>
+                <p className="text-[10px] font-bold text-brand-muted">Titular: Eddy Arévalo</p>
               </div>
 
               <div className="bg-brand-primary p-4 rounded-2xl shadow-md">
-                <p className="text-[8px] font-bold text-brand-accent uppercase mb-2 italic">Número Oficial</p>
+                <p className="text-[8px] font-bold text-brand-accent uppercase mb-2 italic">Yape / Plin</p>
                 <div className="flex items-center gap-2 bg-white/10 p-1.5 rounded-lg">
                   <span className="flex-1 font-black text-white text-lg leading-none">902 585 995</span>
-                  <button type="button" onClick={() => handleCopy(CLUB_PHONE, "cel")} className="p-2 bg-brand-accent text-white rounded-lg hover:bg-brand-accent active:scale-90 transition-all">
+                  <button type="button" onClick={() => handleCopy(CLUB_PHONE, "cel")} className="p-2 bg-brand-accent text-white rounded-lg active:scale-90 transition-all">
                     {copiedField === "cel" ? <CheckCircle2 size={14} /> : <Copy size={14} />}
                   </button>
                 </div>
               </div>
 
-              <div className="bg-brand-surface p-4 rounded-2xl shadow-sm border border-brand-border text-left">
-                <div className="flex items-center gap-2 mb-3">
-                  <Landmark size={12} className="text-brand-accent" />
-                  <p className="text-[8px] font-black text-slate-500 uppercase italic">¿No Yape? Usa cuentas:</p>
+              {CUENTAS_PAGO.map(({ banco, cuenta, cci }) => (
+                <div key={banco} className="bg-brand-surface p-4 rounded-2xl shadow-sm border border-brand-border text-left">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Landmark size={12} className="text-brand-accent" />
+                    <p className="text-[9px] font-black text-slate-500 uppercase italic">{banco} · Cta. ahorros</p>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="bg-brand-bg p-2 rounded-xl flex items-center justify-between border border-brand-border-soft">
+                          <div className="flex flex-col">
+                            <span className="text-[7px] font-bold text-brand-muted uppercase">Cuenta</span>
+                            <span className="text-[11px] font-black text-brand-primary font-mono tracking-tighter">{cuenta}</span>
+                          </div>
+                          <button type="button" onClick={() => handleCopy(cuenta.replace(/-/g, ""), `${banco}-cta`)} className="p-1.5 text-brand-muted hover:text-brand-accent transition-colors">
+                            {copiedField === `${banco}-cta` ? <CheckCircle2 size={12} className="text-green-500" /> : <Copy size={12} />}
+                          </button>
+                        </div>
+                    <div className="bg-brand-bg p-2 rounded-xl flex items-center justify-between border border-brand-border-soft">
+                          <div className="flex flex-col">
+                            <span className="text-[7px] font-bold text-brand-muted uppercase">CCI</span>
+                            <span className="text-[11px] font-black text-brand-primary font-mono tracking-tighter">{cci}</span>
+                          </div>
+                          <button type="button" onClick={() => handleCopy(cci.replace(/-/g, ""), `${banco}-cci`)} className="p-1.5 text-brand-muted hover:text-brand-accent transition-colors">
+                            {copiedField === `${banco}-cci` ? <CheckCircle2 size={12} className="text-green-500" /> : <Copy size={12} />}
+                          </button>
+                        </div>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                   <div className="bg-brand-bg p-2 rounded-xl flex items-center justify-between border border-brand-border-soft hover:border-brand-border transition-colors">
-                     <div className="flex flex-col">
-                        <span className="text-[7px] font-bold text-brand-muted uppercase">BCP</span>
-                        <span className="text-[10px] font-black text-brand-primary font-mono tracking-tighter">19411410110063</span>
-                     </div>
-                     <button type="button" onClick={() => handleCopy(BCP_CUENTA, "bcp")} className="p-1.5 text-brand-muted hover:text-brand-accent transition-colors">
-                        {copiedField === "bcp" ? <CheckCircle2 size={12} className="text-green-500" /> : <Copy size={12} />}
-                     </button>
-                   </div>
-                   <div className="bg-brand-bg p-2 rounded-xl flex items-center justify-between border border-brand-border-soft hover:border-brand-border transition-colors">
-                     <div className="flex flex-col">
-                        <span className="text-[7px] font-bold text-brand-muted uppercase">CCI</span>
-                        <span className="text-[10px] font-black text-brand-primary font-mono tracking-tighter">00219411141011006392</span>
-                     </div>
-                     <button type="button" onClick={() => handleCopy(CCI_CUENTA, "cci")} className="p-1.5 text-brand-muted hover:text-brand-accent transition-colors">
-                        {copiedField === "cci" ? <CheckCircle2 size={12} className="text-green-500" /> : <Copy size={12} />}
-                     </button>
-                   </div>
-                </div>
-              </div>
+              ))}
+
+              <p className="text-[10px] font-bold text-brand-muted italic">Guárdalos como favoritos en tu app. Si deseas pagar con tarjeta de crédito, solicita el link de pago.</p>
             </div>
           </div>
-        )} */}
+        )}
       </div>
     </div>
   );

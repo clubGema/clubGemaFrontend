@@ -9,13 +9,10 @@ export const calcularSlotsDisponibles = (horariosPatron, historial = [], stats =
     const finKey = fechaFinCiclo ? String(fechaFinCiclo).slice(0, 10) : null;
     const regulares = stats?.fechas_clases_regulares || [];
 
-    return rawSlots.filter(slot => {
+    const candidatos = rawSlots.filter(slot => {
         // fix de zona horaria - Extracción limpia YYYY-MM-DD del slot
         const fechaSlotTexto = String(slot.fecha).slice(0, 10);
 
-        if (finKey && fechaSlotTexto > finKey) {
-            return false;
-        }
 
         // fix de zona horaria - Hora inicio/fin del slot en formato HH:mm
         const horaSlotInicio = (slot.horarioData?.hora_inicio || '').slice(0, 5);
@@ -53,4 +50,46 @@ export const calcularSlotsDisponibles = (horariosPatron, historial = [], stats =
 
         return !yaLoTieneOcupado && !esHorarioRegularProtegido;
     });
+
+    if (!finKey) return candidatos;
+
+    // Regla de fecha límite por sede: se muestran los turnos hasta el fin del
+    // ciclo. Si una sede no tiene NINGÚN turno antes de esa fecha (por ejemplo,
+    // su nivel solo tiene los días en que el alumno ya entrena), se le ofrece
+    // la siguiente fecha con clase en esa misma sede, dentro de la tolerancia
+    // que valida el backend (fin + 30 días).
+    const toleranciaKey = sumarDiasKey(finKey, DIAS_TOLERANCIA_RECUPERACION);
+    const sedeDe = (slot) => slot.horarioData?.cancha?.sede?.nombre || '';
+    const fechaDe = (slot) => String(slot.fecha).slice(0, 10);
+
+    const sedesConTurnoEnCiclo = new Set(
+        candidatos.filter(s => fechaDe(s) <= finKey).map(sedeDe)
+    );
+    const primeraFechaTrasFin = {};
+    for (const slot of candidatos) {
+        const f = fechaDe(slot);
+        if (f <= finKey || f > toleranciaKey) continue;
+        const sede = sedeDe(slot);
+        if (sedesConTurnoEnCiclo.has(sede)) continue;
+        if (!primeraFechaTrasFin[sede] || f < primeraFechaTrasFin[sede]) {
+            primeraFechaTrasFin[sede] = f;
+        }
+    }
+
+    return candidatos
+        .filter(slot => {
+            const f = fechaDe(slot);
+            if (f <= finKey) return true;
+            return primeraFechaTrasFin[sedeDe(slot)] === f;
+        })
+        .map(slot => (fechaDe(slot) > finKey ? { ...slot, fueraDeCiclo: true } : slot));
+};
+
+// Debe coincidir con la tolerancia de recuperacion.service.js (backend).
+const DIAS_TOLERANCIA_RECUPERACION = 30;
+
+const sumarDiasKey = (key, dias) => {
+    const d = new Date(`${key}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + dias);
+    return d.toISOString().slice(0, 10);
 };

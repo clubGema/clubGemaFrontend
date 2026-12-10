@@ -15,6 +15,10 @@ const RenovarPlanHistoricoModal = ({ plan, alumnoId, onClose, onSuccess }) => {
   const alternativos = plan.horarios_alternativos || [];
   const [seleccion, setSeleccion] = useState(original.map(h => h.id));
   const [saving, setSaving] = useState(false);
+  // Pausa de fin de año: en diciembre se permite renovar empezando en enero.
+  const hoy = new Date();
+  const fechaEnero = hoy.getMonth() === 11 ? `${hoy.getFullYear() + 1}-01-01` : null;
+  const [empezarEnEnero, setEmpezarEnEnero] = useState(false);
 
   const opcionesOrdenadas = useMemo(
     () => [...alternativos].sort((a, b) => Number(!!b.mismo_dia) - Number(!!a.mismo_dia)),
@@ -35,6 +39,7 @@ const RenovarPlanHistoricoModal = ({ plan, alumnoId, onClose, onSuccess }) => {
     try {
       const body = {};
       if (cambiado) body.horario_ids = seleccion;
+      if (fechaEnero && empezarEnEnero) body.fecha_inicio = fechaEnero;
       const res = await apiFetch.post(API_ROUTES.INSCRIPCIONES.RENOVAR_HISTORICO(alumnoId, plan.cuenta_id), body);
       const json = await res.json();
       if (res.ok) {
@@ -115,6 +120,21 @@ const RenovarPlanHistoricoModal = ({ plan, alumnoId, onClose, onSuccess }) => {
             <p className="text-[10px] font-bold text-red-600">Reemplaza los horarios no disponibles para continuar.</p>
           )}
         </div>
+
+        {fechaEnero && (
+          <label className="flex items-start gap-3 p-4 rounded-2xl border-2 border-brand-border-soft bg-brand-bg cursor-pointer">
+            <input
+              type="checkbox"
+              checked={empezarEnEnero}
+              onChange={(e) => setEmpezarEnEnero(e.target.checked)}
+              className="mt-0.5 accent-brand-primary"
+            />
+            <span>
+              <span className="block text-[11px] font-black uppercase italic text-brand-primary">Empezar en enero</span>
+              <span className="block text-[10px] font-bold text-brand-muted">Tu nuevo ciclo arrancará con tu primera clase de enero, después de la pausa de fiestas.</span>
+            </span>
+          </label>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <button onClick={onClose} className="py-3 rounded-2xl text-[10px] font-black uppercase text-brand-muted bg-brand-bg">Cancelar</button>
