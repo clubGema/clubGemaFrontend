@@ -415,7 +415,7 @@ const AdvanceRecoveryModal = ({ isOpen, onClose, onSuccess }) => {
 
                   {slotsFiltrados.length === 0 ? (
                     <div className="p-6 rounded-2xl border border-dashed border-slate-300 text-center text-brand-muted text-xs font-bold bg-brand-bg">
-                      No hay turnos disponibles para esta sede antes de tu fecha límite ({formatFechaLegible(stats.fecha_fin_ciclo)}). Prueba seleccionando otra sede en el filtro.
+                      No hay turnos disponibles para esta sede en las próximas semanas. Prueba seleccionando otra sede en el filtro.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
@@ -448,6 +448,9 @@ const AdvanceRecoveryModal = ({ isOpen, onClose, onSuccess }) => {
                             <p className="text-[11px] font-black text-brand-accent-dark mt-1">
                               {hInicio} {hFin ? `- ${hFin}` : ''}
                             </p>
+                            {slot.fueraDeCiclo && (
+                              <p className="text-[9px] font-bold text-amber-700 uppercase mt-1">Siguiente clase en tu sede (después de tu ciclo)</p>
+                            )}
                             <p className="text-[9px] font-bold text-slate-500 uppercase truncate mt-0.5">
                               {sedeSlot} • {h.cancha?.nombre || h.canchas?.nombre}
                             </p>
